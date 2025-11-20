@@ -1,0 +1,2073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UniMatch — Find Your University</title>
+  <!-- 
+    UniMatch - Single-page responsive website (HTML/CSS/JS only)
+    Author: Copilot
+    Purpose: Help undergraduate students find universities that match their criteria.
+    Notes:
+    - All CSS and JS are inline; paste this file directly into VSCode.
+    - No external libraries/frameworks used.
+    - Images use reliable picsum.photos placeholders.
+    - Includes: sticky nav, smooth scroll, dynamic filtering, modal details, theme toggle with localStorage, filter persistence, print styles, and accessible controls.
+  -->
+
+  <style>
+    /* =============================
+      CSS: Design system & base
+       - Premium academic palette
+       - Light/Dark theme via data-theme
+       - Responsive typography & spacing
+    ============================== */
+    :root {
+      --bg: #f9fafb;
+      --surface: #ffffff;
+      --text: #0f172a;         /* slate-900 */
+      --muted: #475569;        /* slate-600 */
+      --primary: #0ea5e9;      /* sky-500 */
+      --primary-600: #0284c7;  /* sky-600 */
+      --accent: #14b8a6;       /* teal-500 */
+      --border: #e2e8f0;       /* slate-200 */
+      --ring: rgba(2,132,199,0.25);
+      --shadow: 0 8px 24px rgba(0,0,0,0.08);
+      --card-shadow: 0 10px 24px rgba(2, 132, 199, 0.15);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --radius-xs: 8px;
+      --focus: 2px solid var(--primary);
+      --success: #16a34a;
+      --warn: #f59e0b;
+      --error: #ef4444;
+    }
+    [data-theme="dark"] {
+      --bg: #0b1220;
+      --surface: #0f172a;
+      --text: #e5e7eb;
+      --muted: #cbd5e1;
+      --primary: #38bdf8;
+      --primary-600: #0ea5e9;
+      --accent: #2dd4bf;
+      --border: #1f2937;
+      --ring: rgba(56,189,248,0.35);
+      --shadow: 0 10px 28px rgba(0,0,0,0.35);
+      --card-shadow: 0 12px 28px rgba(56,189,248,0.2);
+    }
+
+    html {
+      scroll-behavior: smooth; /* smooth scrolling for anchor links */
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+      color: var(--text);
+      background: linear-gradient(180deg, var(--bg), var(--bg) 70%, transparent 100%);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+    /* Utilities */
+    .container {
+      width: min(1100px, 92vw);
+      margin: 0 auto;
+    }
+    .section {
+      padding: 70px 0;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      border: 0;
+    }
+
+    /* =============================
+      Header & sticky nav
+    ============================== */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(255,255,255,0.75);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    [data-theme="dark"] header {
+      background: rgba(15,23,42,0.75);
+    }
+    .nav {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+    .brand svg {
+      width: 28px;
+      height: 28px;
+    }
+    .nav-links {
+      display: flex;
+      gap: 18px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      color: var(--text);
+      text-decoration: none;
+      padding: 8px 12px;
+      border-radius: var(--radius-xs);
+      transition: background 0.2s ease;
+    }
+    .nav-links a:hover,
+    .nav-links a:focus {
+      background: var(--border);
+      outline: none;
+    }
+    .nav-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn-icon {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xs);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: box-shadow 0.2s, transform 0.05s, border-color 0.2s, background 0.2s;
+    }
+    .btn-icon:hover {
+      box-shadow: var(--shadow);
+    }
+    .btn-icon:active {
+      transform: translateY(1px);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      border: none;
+      color: white;
+    }
+    .btn-outline {
+      background: transparent;
+      border-color: var(--border);
+    }
+    .btn-icon svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+    }
+
+    /* =============================
+      Hero (Home)
+    ============================== */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 28px;
+      align-items: center;
+      padding: 40px 0 20px 0;
+    }
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px;
+    }
+    .hero h1 {
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 1.2;
+      margin: 0 0 10px;
+      letter-spacing: 0.3px;
+    }
+    .hero p {
+      color: var(--muted);
+      margin: 6px 0 18px;
+    }
+    .hero-visual {
+      background: radial-gradient(1000px 600px at 60% -50%, var(--accent) 0%, transparent 70%);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--card-shadow);
+      min-height: 200px;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+    }
+
+    /* =============================
+      Section titles & layout helpers
+    ============================== */
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .section-title h2 {
+      margin: 0;
+      font-size: clamp(20px, 3vw, 28px);
+    }
+    .section-title svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    /* =============================
+      Universities overview
+    ============================== */
+    .country-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .country-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: box-shadow 0.2s;
+    }
+    .country-card:hover {
+      box-shadow: var(--shadow);
+    }
+    .country-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .country-actions a {
+      text-decoration: none;
+      color: var(--primary-600);
+      font-weight: 600;
+    }
+
+    /* =============================
+      Search form
+    ============================== */
+    .search-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 22px;
+    }
+    .search-panel,
+    .results-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    form .form-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    form label {
+      font-weight: 600;
+      font-size: 14px;
+      display: block;
+      margin-bottom: 6px;
+    }
+    input[type="text"],
+    input[type="email"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-xs);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary-600);
+      box-shadow: 0 0 0 4px var(--ring);
+    }
+    .inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .range-wrap {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+    input[type="range"] {
+      width: 100%;
+    }
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      background: var(--border);
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    /* =============================
+      Results cards
+    ============================== */
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 760px) {
+      .card-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (min-width: 1040px) {
+      .card-grid { grid-template-columns: 1fr 1fr 1fr; }
+    }
+    .uni-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: 150px auto;
+      transition: transform 0.15s, box-shadow 0.2s, border-color 0.2s, background 0.2s;
+    }
+    .uni-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--card-shadow);
+      border-color: var(--primary-600);
+    }
+    .uni-media {
+      position: relative;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+    }
+    .uni-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.5s ease;
+    }
+    .uni-card:hover .uni-media img {
+      transform: scale(1.05);
+    }
+    .tag {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background: rgba(0,0,0,0.55);
+      color: white;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    [data-theme="dark"] .tag {
+      background: rgba(2,132,199,0.35);
+    }
+    .uni-body {
+      padding: 12px 12px 14px;
+      display: grid;
+      gap: 10px;
+    }
+    .uni-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .uni-title h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+    .meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+    .major-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .major-pill {
+      background: var(--border);
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .button {
+      padding: 8px 12px;
+      border-radius: var(--radius-xs);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: box-shadow 0.2s, transform 0.05s, border-color 0.2s, background 0.2s;
+    }
+    .button:hover { box-shadow: var(--shadow); }
+    .button:active { transform: translateY(1px); }
+    .button.primary {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+      border: none;
+    }
+    .button.print {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* =============================
+      Modal details
+    ============================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+    }
+    .modal {
+      width: min(860px, 92vw);
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+    }
+    .modal-gallery {
+      position: relative;
+      height: 280px;
+      border-right: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .modal-gallery img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    .modal-gallery img.active {
+      opacity: 1;
+    }
+    .gallery-controls {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      display: flex;
+      gap: 8px;
+    }
+    .modal-body {
+      padding: 14px 16px;
+      display: grid;
+      gap: 8px;
+    }
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      cursor: pointer;
+      padding: 8px;
+      border-radius: var(--radius-xs);
+    }
+    .close-btn:hover {
+      background: var(--border);
+    }
+
+    /* =============================
+      About & Contact
+    ============================== */
+    .about-card, .contact-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .contact-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 860px) {
+      .contact-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    .success {
+      color: var(--success);
+      font-weight: 600;
+    }
+    .error {
+      color: var(--error);
+      font-weight: 600;
+    }
+
+    /* =============================
+      Footer
+    ============================== */
+    footer {
+      padding: 20px 0 40px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* =============================
+      Print styles (PDF-ready)
+      - Simplify layout
+      - White background & dark text
+    ============================== */
+    @media print {
+      header, nav, .hero, .search-panel, .about-card, .contact-card, footer {
+        display: none !important;
+      }
+      body {
+        background: #fff !important;
+        color: #000 !important;
+      }
+      .results-panel {
+        border: none !important;
+        box-shadow: none !important;
+      }
+      .uni-card {
+        page-break-inside: avoid;
+        border: 1px solid #ccc !important;
+      }
+      .button, .btn-icon {
+        display: none !important;
+      }
+    }
+
+    /* =============================
+      Responsive tweaks
+    ============================== */
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; }
+      .search-grid { grid-template-columns: 1fr; }
+      .country-grid { grid-template-columns: 1fr; }
+      .modal-content { grid-template-columns: 1fr; }
+      .modal-gallery { height: 220px; border-right: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <!-- =========================
+       Header & Navigation
+       - Sticky navbar
+       - Smooth anchor links
+       - Theme toggle
+  ========================== -->
+  <header role="banner">
+    <div class="container nav" aria-label="Primary navigation">
+      <div class="brand">
+        <!-- Inline SVG: School cap icon -->
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M12 3L1 9l11 6 9-4.909V17h2V9L12 3z"></path>
+          <path d="M7 12v4.5c0 1.933 3.134 3.5 7 3.5s7-1.567 7-3.5V12l-7 3.818L7 12z"></path>
+        </svg>
+        <span>UniMatch</span>
+      </div>
+      <nav class="nav-links" role="navigation" aria-label="Sections">
+        <a href="#home">Home</a>
+        <a href="#universities">Universities</a>
+        <a href="#search">Search</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <div class="nav-actions">
+        <button id="themeToggle" class="btn-icon btn-outline" aria-label="Toggle theme">
+          <!-- Inline SVG: Dark mode -->
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1111.21 3a7 7 0 109.79 9.79z"></path>
+          </svg>
+          <span>Theme</span>
+        </button>
+        <a class="btn-icon btn-primary" href="#search">
+          <!-- Inline SVG: Search -->
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M21 21l-4.35-4.35M10 18a8 8 0 100-16 8 8 0 000 16z"></path>
+          </svg>
+          <span>Find a match</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================
+       Home
+       - Hero section
+       - Value proposition
+  ========================== -->
+  <section id="home" class="section">
+    <div class="container hero">
+      <div class="hero-card" role="region" aria-label="Intro">
+        <div class="section-title">
+          <!-- Inline SVG: Globe -->
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M12 2a10 10 0 100 20 10 10 0 000-20zm5.93 6h-3.22c-.2-1.02-.5-1.98-.88-2.86A8.02 8.02 0 0117.93 8zM12 4.07c.66 1.25 1.18 2.73 1.48 3.93H10.5c.3-1.2.82-2.68 1.5-3.93zM6.07 8h3.22c.2-1.02.5-1.98.88-2.86A8.02 8.02 0 006.07 8zm11.86 8a8.02 8.02 0 01-2.97 2.86c.38-.88.68-1.84.88-2.86h3.22zM12 19.93c-.68-1.25-1.2-2.73-1.5-3.93h2.98c-.3 1.2-.82 2.68-1.48 3.93zM6.07 16h3.22c.2 1.02.5 1.98.88 2.86A8.02 8.02 0 016.07 16zm11.86-4h-3.47c-.07 1.1-.25 2.13-.5 3.07h3.22a7.98 7.98 0 00.75-3.07zM9.54 12H6.07c.07 1.1.25 2.13.5 3.07h3.22c-.25-.94-.43-1.97-.47-3.07zM14.46 12c-.04 1.1-.22 2.13-.47 3.07H10c-.25-.94-.43-1.97-.47-3.07h4.93z"></path>
+          </svg>
+          <h2>Find a university that fits your life</h2>
+        </div>
+        <h1>Smart matching for location, budget, major, and campus vibe</h1>
+        <p>Set your preferences, explore options across countries, and open detailed profiles. Save your theme and filters for the next visit.</p>
+        <div class="inline">
+          <span class="chip">
+            <!-- Inline SVG: Filter -->
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M3 5h18l-7 8v6l-4-2v-4z"></path>
+            </svg>
+            Powerful filters
+          </span>
+          <span class="chip">
+            <!-- Inline SVG: Map pin -->
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M12 2a7 7 0 00-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 00-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z"></path>
+            </svg>
+            Location-aware
+          </span>
+          <span class="chip">
+            <!-- Inline SVG: Moon for theme -->
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M21 12.79A9 9 0 1111.21 3a7 7 0 109.79 9.79z"></path>
+            </svg>
+            Light/Dark mode
+          </span>
+        </div>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <!-- Simple decorative academic illustration using SVG -->
+        <svg viewBox="0 0 300 200" width="100%" height="100%">
+          <defs>
+            <linearGradient id="g1" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0%" stop-color="#0ea5e9"/>
+              <stop offset="100%" stop-color="#14b8a6"/>
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="300" height="200" rx="16" fill="url(#g1)" opacity="0.15"/>
+          <g fill="none" stroke="#0ea5e9" stroke-width="2" opacity="0.6">
+            <path d="M30 160 Q150 80, 270 160" />
+            <path d="M30 140 Q150 60, 270 140" />
+            <circle cx="150" cy="100" r="36"></circle>
+            <path d="M130 100 L150 85 L170 100 L150 115 Z" />
+          </g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================
+       Universities overview
+       - Per-country counts
+       - Quick links
+  ========================== -->
+  <section id="universities" class="section">
+    <div class="container">
+      <div class="section-title">
+        <!-- Inline SVG: School -->
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M12 3L2 9l10 6 10-6-10-6zM2 14l10 6 10-6"></path>
+        </svg>
+        <h2>Universities overview</h2>
+      </div>
+      <p class="hint">Explore the number of universities per country and jump straight to filtered results.</p>
+      <div id="countryOverview" class="country-grid" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- =========================
+       Search (Main feature)
+       - Filters & live results
+       - Modal details
+       - Reset & persistence
+  ========================== -->
+  <section id="search" class="section">
+    <div class="container search-grid">
+      <!-- Search panel -->
+      <aside class="search-panel" role="complementary" aria-label="Search filters">
+        <div class="section-title">
+          <!-- Inline SVG: Filter -->
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 5h18l-7 8v6l-4-2v-4z"></path>
+          </svg>
+          <h2>Search filters</h2>
+        </div>
+        <!-- 
+          Form: Filters
+          - Country, City, Environment
+          - Major (with datalist autocomplete)
+          - Budget (range) with live value
+          - Tuition type (public/private)
+          - Campus size (Small/Medium/Large)
+          - Language
+          - Reset and apply actions
+        -->
+        <form id="filterForm" autocomplete="on" aria-describedby="filterHint">
+          <p id="filterHint" class="hint">Adjust filters to see matching universities update instantly.</p>
+
+          <div class="form-row">
+            <div>
+              <label for="country">Country</label>
+              <select id="country" name="country">
+                <option value="">Any</option>
+                <!-- Options populated from dataset in JS -->
+              </select>
+            </div>
+            <div>
+              <label for="city">City / Location</label>
+              <input id="city" name="city" type="text" placeholder="e.g., Boston" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div>
+              <label for="environment">Preferred environment</label>
+              <select id="environment" name="environment">
+                <option value="">Any</option>
+                <option>Urban</option>
+                <option>Suburban</option>
+                <option>Rural</option>
+                <option>Coastal</option>
+                <option>Mountain</option>
+              </select>
+            </div>
+            <div>
+              <label for="major">Major</label>
+              <input id="major" name="major" type="text" list="majorsList" placeholder="e.g., Computer Science" />
+              <datalist id="majorsList">
+                <!-- Mock majors; kept broad -->
+                <option>Computer Science</option>
+                <option>Electrical Engineering</option>
+                <option>Mechanical Engineering</option>
+                <option>Business Administration</option>
+                <option>Economics</option>
+                <option>Psychology</option>
+                <option>Biology</option>
+                <option>Chemistry</option>
+                <option>Mathematics</option>
+                <option>Design</option>
+                <option>Architecture</option>
+                <option>International Relations</option>
+                <option>Finance</option>
+                <option>Marketing</option>
+                <option>Data Science</option>
+                <option>AI</option>
+                <option>Software Engineering</option>
+                <option>Environmental Science</option>
+                <option>Media Studies</option>
+                <option>Law</option>
+              </datalist>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="range-wrap">
+              <div>
+                <label for="budget">Budget (approx. yearly tuition)</label>
+                <input id="budget" name="budget" type="range" min="5000" max="60000" step="1000" aria-describedby="budgetInfo" />
+                <p id="budgetInfo" class="hint">Min: 5,000 — Max: 60,000. Shown below.</p>
+              </div>
+              <div>
+                <label for="budgetValue">Selected</label>
+                <input id="budgetValue" type="number" min="5000" max="60000" step="500" />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div>
+              <label for="type">Tuition type</label>
+              <select id="type" name="type">
+                <option value="">Any</option>
+                <option>Public</option>
+                <option>Private</option>
+              </select>
+            </div>
+            <div>
+              <label for="size">Campus size</label>
+              <select id="size" name="size" aria-describedby="sizeHint">
+                <option value="">Any</option>
+                <option value="Small">Small (≤ 10k students)</option>
+                <option value="Medium">Medium (10k–25k)</option>
+                <option value="Large">Large (≥ 25k)</option>
+              </select>
+              <p id="sizeHint" class="sr-only">Select approximate campus size category.</p>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div>
+              <label for="language">Language of instruction</label>
+              <select id="language" name="language">
+                <option value="">Any</option>
+                <option>English</option>
+                <option>German</option>
+                <option>Japanese</option>
+              </select>
+            </div>
+            <div class="actions">
+              <button type="button" id="resetFilters" class="button">Reset filters</button>
+              <button type="submit" class="button primary">Apply</button>
+            </div>
+          </div>
+
+          <div class="inline">
+            <span class="badge" id="activeCountBadge">
+              <!-- Inline SVG: Filter -->
+              <svg aria-hidden="true" viewBox="0 0 24 24" style="width:14px;height:14px;">
+                <path d="M3 5h18l-7 8v6l-4-2v-4z"></path>
+              </svg>
+              Active filters: 0
+            </span>
+            <span class="hint">Filters persist in your browser for convenience.</span>
+          </div>
+        </form>
+      </aside>
+
+      <!-- Results panel -->
+      <main class="results-panel" role="main" aria-live="polite" aria-busy="false">
+        <div class="results-header">
+          <div class="section-title">
+            <!-- Inline SVG: Search -->
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M21 21l-4.35-4.35M10 18a8 8 0 100-16 8 8 0 000 16z"></path>
+            </svg>
+            <h2>Matching universities</h2>
+          </div>
+          <div class="inline hint">
+            <span id="resultCount">0 matches</span>
+          </div>
+        </div>
+        <div id="results" class="card-grid"></div>
+      </main>
+    </div>
+
+    <!-- Modal (details) -->
+    <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+      <div class="modal" role="document">
+        <div class="modal-header">
+          <h3 id="modalTitle">University details</h3>
+          <button class="close-btn" id="modalClose" aria-label="Close details">
+            &times;
+          </button>
+        </div>
+        <div class="modal-content">
+          <div class="modal-gallery" id="modalGallery">
+            <!-- Images injected via JS -->
+            <div class="gallery-controls">
+              <button class="button" id="prevImg" aria-label="Previous image">Prev</button>
+              <button class="button" id="nextImg" aria-label="Next image">Next</button>
+            </div>
+          </div>
+          <div class="modal-body" id="modalBody">
+            <!-- Text details injected via JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================
+       About
+       - Mission & features
+  ========================== -->
+  <section id="about" class="section">
+    <div class="container">
+      <div class="section-title">
+        <!-- Inline SVG: Globe -->
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M12 2a10 10 0 100 20 10 10 0 000-20z"></path>
+        </svg>
+        <h2>About UniMatch</h2>
+      </div>
+      <div class="about-card">
+        <p>UniMatch helps undergraduates quickly narrow down universities based on practical factors: location, budget, intended major, campus environment, and more. It runs entirely in your browser—no sign-ups, no tracking, just smart filters and clear information.</p>
+        <ul>
+          <li><strong>Interactive search:</strong> Instant results from a curated mock dataset.</li>
+          <li><strong>Accessible UI:</strong> Keyboard-friendly, semantic HTML, and strong contrast in both themes.</li>
+          <li><strong>Theme & filters saved:</strong> Your preferences are stored locally and re-applied when you return.</li>
+          <li><strong>Detailed views:</strong> Explore campus highlights with images and print a summary.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================
+       Contact
+       - Validated form & success message
+  ========================== -->
+  <section id="contact" class="section">
+    <div class="container">
+      <div class="section-title">
+        <!-- Inline SVG: Contact -->
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M2 6a2 2 0 012-2h16a2 2 0 012 2v12a2 2 0 01-2 2H9l-5 3v-3H4a2 2 0 01-2-2V6z"></path>
+        </svg>
+        <h2>Contact us</h2>
+      </div>
+      <div class="contact-card">
+        <div class="contact-grid">
+          <form id="contactForm" novalidate>
+            <div>
+              <label for="name">Name</label>
+              <input id="name" name="name" type="text" required placeholder="Your name" />
+            </div>
+            <div>
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" required placeholder="you@example.com" />
+            </div>
+            <div style="grid-column: 1/-1;">
+              <label for="message">Message</label>
+              <textarea id="message" name="message" rows="5" required placeholder="How can we help?"></textarea>
+            </div>
+            <div class="actions">
+              <button class="button primary" type="submit">Send</button>
+              <span id="contactStatus" class="hint" aria-live="polite"></span>
+            </div>
+          </form>
+          <div>
+            <h3>We'd love to hear from you</h3>
+            <p class="hint">This demo form validates your inputs and shows a success message. No data is sent—there’s no backend. If you have feedback on features or accessibility, we’re listening.</p>
+            <div class="inline" style="margin-top:6px;">
+              <span class="chip">
+                <!-- Inline SVG: Moon icon -->
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M21 12.79A9 9 0 1111.21 3a7 7 0 109.79 9.79z"></path>
+                </svg>
+                Theme persists
+              </span>
+              <span class="chip">
+                <!-- Inline SVG: Map pin -->
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M12 2a7 7 0 00-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 00-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z"></path>
+                </svg>
+                Location & environment
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================
+       Footer
+  ========================== -->
+  <footer>
+    <div class="container">
+      <p>UniMatch — Demo site for university matching. Images via picsum.photos. © 2025</p>
+    </div>
+  </footer>
+
+  <script>
+    /* ===========================================================
+       JavaScript Overview
+       - Dataset: Mock universities across multiple countries
+       - Rendering: Overview counts, result cards, and details modal
+       - Filtering: Live filter on change/submit (no reload)
+       - Persistence: localStorage for theme & last-used filters
+       - Accessibility: ARIA live regions & keyboard support
+    ============================================================ */
+
+    // -----------------------------
+    // Theme toggle with persistence
+    // -----------------------------
+    const themeToggleBtn = document.getElementById('themeToggle');
+    const bodyEl = document.body;
+
+    function applyTheme(theme) {
+      bodyEl.setAttribute('data-theme', theme);
+      localStorage.setItem('unimatch:theme', theme);
+    }
+    // Load theme from storage (default light)
+    const savedTheme = localStorage.getItem('unimatch:theme') || 'light';
+    applyTheme(savedTheme);
+
+    themeToggleBtn.addEventListener('click', () => {
+      const current = bodyEl.getAttribute('data-theme');
+      applyTheme(current === 'light' ? 'dark' : 'light');
+    });
+
+    // -----------------------------
+    // Dataset: 6 countries × 5+ universities each
+    // Each university includes comprehensive attributes
+    // Images use picsum.photos/seed for stability
+    // -----------------------------
+    const universities = [
+      // United States (6)
+      {
+        id: 'us-mit',
+        name: 'Massachusetts Institute of Technology',
+        country: 'United States',
+        city: 'Cambridge',
+        environment: 'Urban',
+        majors: ['Computer Science', 'AI', 'Mechanical Engineering', 'Electrical Engineering', 'Mathematics'],
+        tuition: 55000,
+        type: 'Private',
+        size: 11466,
+        language: 'English',
+        shortDescription: 'World-leading institute known for engineering and computer science in a vibrant urban setting.',
+        images: [
+          'https://picsum.photos/seed/mit1/600/400',
+          'https://picsum.photos/seed/mit2/600/400',
+          'https://picsum.photos/seed/mit3/600/400'
+        ],
+        website: 'https://example.edu/mit'
+      },
+      {
+        id: 'us-stanford',
+        name: 'Stanford University',
+        country: 'United States',
+        city: 'Stanford',
+        environment: 'Suburban',
+        majors: ['Computer Science', 'Business Administration', 'Design', 'Data Science', 'International Relations'],
+        tuition: 53000,
+        type: 'Private',
+        size: 16000,
+        language: 'English',
+        shortDescription: 'Entrepreneurial hub with strong programs in CS, business, and interdisciplinary studies.',
+        images: [
+          'https://picsum.photos/seed/stanford1/600/400',
+          'https://picsum.photos/seed/stanford2/600/400'
+        ],
+        website: 'https://example.edu/stanford'
+      },
+      {
+        id: 'us-berkeley',
+        name: 'UC Berkeley',
+        country: 'United States',
+        city: 'Berkeley',
+        environment: 'Urban',
+        majors: ['Electrical Engineering', 'Economics', 'Biology', 'Chemistry', 'Data Science'],
+        tuition: 18000,
+        type: 'Public',
+        size: 43000,
+        language: 'English',
+        shortDescription: 'Top public university with research strengths across engineering, economics, and sciences.',
+        images: [
+          'https://picsum.photos/seed/berkeley1/600/400',
+          'https://picsum.photos/seed/berkeley2/600/400'
+        ],
+        website: 'https://example.edu/berkeley'
+      },
+      {
+        id: 'us-ucla',
+        name: 'UCLA',
+        country: 'United States',
+        city: 'Los Angeles',
+        environment: 'Urban',
+        majors: ['Psychology', 'Media Studies', 'Biology', 'Chemistry', 'Architecture'],
+        tuition: 17000,
+        type: 'Public',
+        size: 45000,
+        language: 'English',
+        shortDescription: 'Large urban campus with diverse programs and strong arts and sciences.',
+        images: [
+          'https://picsum.photos/seed/ucla1/600/400',
+          'https://picsum.photos/seed/ucla2/600/400'
+        ],
+        website: 'https://example.edu/ucla'
+      },
+      {
+        id: 'us-umich',
+        name: 'University of Michigan',
+        country: 'United States',
+        city: 'Ann Arbor',
+        environment: 'Suburban',
+        majors: ['Mechanical Engineering', 'Computer Science', 'Business Administration', 'Psychology', 'Law'],
+        tuition: 22000,
+        type: 'Public',
+        size: 46000,
+        language: 'English',
+        shortDescription: 'Comprehensive research university with balanced STEM and humanities.',
+        images: [
+          'https://picsum.photos/seed/umich1/600/400',
+          'https://picsum.photos/seed/umich2/600/400'
+        ],
+        website: 'https://example.edu/umich'
+      },
+      {
+        id: 'us-nyu',
+        name: 'New York University',
+        country: 'United States',
+        city: 'New York',
+        environment: 'Urban',
+        majors: ['Media Studies', 'Finance', 'Marketing', 'International Relations', 'Design'],
+        tuition: 52000,
+        type: 'Private',
+        size: 50000,
+        language: 'English',
+        shortDescription: 'Global private university in the heart of NYC with strong arts and business.',
+        images: [
+          'https://picsum.photos/seed/nyu1/600/400',
+          'https://picsum.photos/seed/nyu2/600/400'
+        ],
+        website: 'https://example.edu/nyu'
+      },
+
+      // United Kingdom (5)
+      {
+        id: 'uk-oxford',
+        name: 'University of Oxford',
+        country: 'United Kingdom',
+        city: 'Oxford',
+        environment: 'Urban',
+        majors: ['Law', 'Economics', 'Biology', 'Chemistry', 'Mathematics'],
+        tuition: 39000,
+        type: 'Public',
+        size: 24000,
+        language: 'English',
+        shortDescription: 'Historic collegiate university with rigorous academic programs and global reputation.',
+        images: [
+          'https://picsum.photos/seed/oxford1/600/400',
+          'https://picsum.photos/seed/oxford2/600/400'
+        ],
+        website: 'https://example.edu/oxford'
+      },
+      {
+        id: 'uk-cambridge',
+        name: 'University of Cambridge',
+        country: 'United Kingdom',
+        city: 'Cambridge',
+        environment: 'Urban',
+        majors: ['Computer Science', 'Mathematics', 'Physics', 'Chemistry', 'Architecture'],
+        tuition: 38000,
+        type: 'Public',
+        size: 20000,
+        language: 'English',
+        shortDescription: 'Collegiate university renowned for sciences, mathematics, and research excellence.',
+        images: [
+          'https://picsum.photos/seed/cambridge1/600/400',
+          'https://picsum.photos/seed/cambridge2/600/400'
+        ],
+        website: 'https://example.edu/cambridge'
+      },
+      {
+        id: 'uk-imperial',
+        name: 'Imperial College London',
+        country: 'United Kingdom',
+        city: 'London',
+        environment: 'Urban',
+        majors: ['Electrical Engineering', 'Mechanical Engineering', 'Data Science', 'AI', 'Chemistry'],
+        tuition: 36000,
+        type: 'Public',
+        size: 19000,
+        language: 'English',
+        shortDescription: 'STEM-focused university in central London with strong engineering and science programs.',
+        images: [
+          'https://picsum.photos/seed/imperial1/600/400',
+          'https://picsum.photos/seed/imperial2/600/400'
+        ],
+        website: 'https://example.edu/imperial'
+      },
+      {
+        id: 'uk-lse',
+        name: 'London School of Economics',
+        country: 'United Kingdom',
+        city: 'London',
+        environment: 'Urban',
+        majors: ['Economics', 'Finance', 'International Relations', 'Law', 'Data Science'],
+        tuition: 30000,
+        type: 'Public',
+        size: 12000,
+        language: 'English',
+        shortDescription: 'Specialist social science university with global influence in policy and finance.',
+        images: [
+          'https://picsum.photos/seed/lse1/600/400',
+          'https://picsum.photos/seed/lse2/600/400'
+        ],
+        website: 'https://example.edu/lse'
+      },
+      {
+        id: 'uk-edinburgh',
+        name: 'University of Edinburgh',
+        country: 'United Kingdom',
+        city: 'Edinburgh',
+        environment: 'Urban',
+        majors: ['Design', 'Computer Science', 'Psychology', 'Biology', 'International Relations'],
+        tuition: 29000,
+        type: 'Public',
+        size: 35000,
+        language: 'English',
+        shortDescription: 'Historic university in Scotland with diverse programs and rich cultural backdrop.',
+        images: [
+          'https://picsum.photos/seed/edinburgh1/600/400',
+          'https://picsum.photos/seed/edinburgh2/600/400'
+        ],
+        website: 'https://example.edu/edinburgh'
+      },
+
+      // Canada (5)
+      {
+        id: 'ca-toronto',
+        name: 'University of Toronto',
+        country: 'Canada',
+        city: 'Toronto',
+        environment: 'Urban',
+        majors: ['Computer Science', 'Biology', 'Chemistry', 'Economics', 'Mathematics'],
+        tuition: 28000,
+        type: 'Public',
+        size: 70000,
+        language: 'English',
+        shortDescription: 'Large research university with top-tier programs and vibrant city life.',
+        images: [
+          'https://picsum.photos/seed/utoronto1/600/400',
+          'https://picsum.photos/seed/utoronto2/600/400'
+        ],
+        website: 'https://example.edu/utoronto'
+      },
+      {
+        id: 'ca-mcgill',
+        name: 'McGill University',
+        country: 'Canada',
+        city: 'Montreal',
+        environment: 'Urban',
+        majors: ['Psychology', 'Biology', 'Chemistry', 'International Relations', 'Finance'],
+        tuition: 26000,
+        type: 'Public',
+        size: 40000,
+        language: 'English',
+        shortDescription: 'Bilingual city environment with strong research and diverse student body.',
+        images: [
+          'https://picsum.photos/seed/mcgill1/600/400',
+          'https://picsum.photos/seed/mcgill2/600/400'
+        ],
+        website: 'https://example.edu/mcgill'
+      },
+      {
+        id: 'ca-ubc',
+        name: 'University of British Columbia',
+        country: 'Canada',
+        city: 'Vancouver',
+        environment: 'Coastal',
+        majors: ['Environmental Science', 'Computer Science', 'Design', 'Economics', 'Biology'],
+        tuition: 25000,
+        type: 'Public',
+        size: 60000,
+        language: 'English',
+        shortDescription: 'Scenic coastal campus with strong environmental and tech programs.',
+        images: [
+          'https://picsum.photos/seed/ubc1/600/400',
+          'https://picsum.photos/seed/ubc2/600/400'
+        ],
+        website: 'https://example.edu/ubc'
+      },
+      {
+        id: 'ca-waterloo',
+        name: 'University of Waterloo',
+        country: 'Canada',
+        city: 'Waterloo',
+        environment: 'Suburban',
+        majors: ['Software Engineering', 'Computer Science', 'Mathematics', 'Data Science', 'AI'],
+        tuition: 24000,
+        type: 'Public',
+        size: 36000,
+        language: 'English',
+        shortDescription: 'Co-op powerhouse for engineering and computer science with strong industry ties.',
+        images: [
+          'https://picsum.photos/seed/waterloo1/600/400',
+          'https://picsum.photos/seed/waterloo2/600/400'
+        ],
+        website: 'https://example.edu/waterloo'
+      },
+      {
+        id: 'ca-ualberta',
+        name: 'University of Alberta',
+        country: 'Canada',
+        city: 'Edmonton',
+        environment: 'Urban',
+        majors: ['Mechanical Engineering', 'Chemistry', 'Biology', 'Business Administration', 'Environmental Science'],
+        tuition: 21000,
+        type: 'Public',
+        size: 39000,
+        language: 'English',
+        shortDescription: 'Prairie urban campus with strong engineering and natural sciences.',
+        images: [
+          'https://picsum.photos/seed/ualberta1/600/400',
+          'https://picsum.photos/seed/ualberta2/600/400'
+        ],
+        website: 'https://example.edu/ualberta'
+      },
+
+      // Australia (5)
+      {
+        id: 'au-anu',
+        name: 'Australian National University',
+        country: 'Australia',
+        city: 'Canberra',
+        environment: 'Urban',
+        majors: ['International Relations', 'Data Science', 'Computer Science', 'Economics', 'Environmental Science'],
+        tuition: 32000,
+        type: 'Public',
+        size: 22000,
+        language: 'English',
+        shortDescription: 'National research university with strengths in policy, data, and environment.',
+        images: [
+          'https://picsum.photos/seed/anu1/600/400',
+          'https://picsum.photos/seed/anu2/600/400'
+        ],
+        website: 'https://example.edu/anu'
+      },
+      {
+        id: 'au-melbourne',
+        name: 'University of Melbourne',
+        country: 'Australia',
+        city: 'Melbourne',
+        environment: 'Urban',
+        majors: ['Design', 'Architecture', 'Business Administration', 'Psychology', 'Biology'],
+        tuition: 31000,
+        type: 'Public',
+        size: 48000,
+        language: 'English',
+        shortDescription: 'Cultural capital campus with diverse programs and global partnerships.',
+        images: [
+          'https://picsum.photos/seed/melbourne1/600/400',
+          'https://picsum.photos/seed/melbourne2/600/400'
+        ],
+        website: 'https://example.edu/melbourne'
+      },
+      {
+        id: 'au-unsw',
+        name: 'UNSW Sydney',
+        country: 'Australia',
+        city: 'Sydney',
+        environment: 'Coastal',
+        majors: ['Computer Science', 'Electrical Engineering', 'Finance', 'Marketing', 'Data Science'],
+        tuition: 30000,
+        type: 'Public',
+        size: 63000,
+        language: 'English',
+        shortDescription: 'Coastal metropolitan university with strong engineering and business faculties.',
+        images: [
+          'https://picsum.photos/seed/unsw1/600/400',
+          'https://picsum.photos/seed/unsw2/600/400'
+        ],
+        website: 'https://example.edu/unsw'
+      },
+      {
+        id: 'au-uq',
+        name: 'University of Queensland',
+        country: 'Australia',
+        city: 'Brisbane',
+        environment: 'Suburban',
+        majors: ['Biology', 'Chemistry', 'Environmental Science', 'Psychology', 'Economics'],
+        tuition: 28000,
+        type: 'Public',
+        size: 54000,
+        language: 'English',
+        shortDescription: 'Suburban riverside campus with excellent science programs and lifestyle.',
+        images: [
+          'https://picsum.photos/seed/uq1/600/400',
+          'https://picsum.photos/seed/uq2/600/400'
+        ],
+        website: 'https://example.edu/uq'
+      },
+      {
+        id: 'au-monash',
+        name: 'Monash University',
+        country: 'Australia',
+        city: 'Melbourne',
+        environment: 'Urban',
+        majors: ['Mechanical Engineering', 'Data Science', 'Computer Science', 'Design', 'Business Administration'],
+        tuition: 29000,
+        type: 'Public',
+        size: 85000,
+        language: 'English',
+        shortDescription: 'Large innovative university with broad offerings and industry links.',
+        images: [
+          'https://picsum.photos/seed/monash1/600/400',
+          'https://picsum.photos/seed/monash2/600/400'
+        ],
+        website: 'https://example.edu/monash'
+      },
+
+      // Germany (5)
+      {
+        id: 'de-tum',
+        name: 'Technical University of Munich',
+        country: 'Germany',
+        city: 'Munich',
+        environment: 'Urban',
+        majors: ['Mechanical Engineering', 'Electrical Engineering', 'Computer Science', 'AI', 'Chemistry'],
+        tuition: 8000,
+        type: 'Public',
+        size: 48000,
+        language: 'German',
+        shortDescription: 'Leading technical university with strong engineering and applied sciences.',
+        images: [
+          'https://picsum.photos/seed/tum1/600/400',
+          'https://picsum.photos/seed/tum2/600/400'
+        ],
+        website: 'https://example.edu/tum'
+      },
+      {
+        id: 'de-humboldt',
+        name: 'Humboldt University of Berlin',
+        country: 'Germany',
+        city: 'Berlin',
+        environment: 'Urban',
+        majors: ['Economics', 'Law', 'Psychology', 'Biology', 'International Relations'],
+        tuition: 7000,
+        type: 'Public',
+        size: 35000,
+        language: 'German',
+        shortDescription: 'Historic university in the capital with diverse faculties and research.',
+        images: [
+          'https://picsum.photos/seed/humboldt1/600/400',
+          'https://picsum.photos/seed/humboldt2/600/400'
+        ],
+        website: 'https://example.edu/humboldt'
+      },
+      {
+        id: 'de-heidelberg',
+        name: 'Heidelberg University',
+        country: 'Germany',
+        city: 'Heidelberg',
+        environment: 'Suburban',
+        majors: ['Biology', 'Chemistry', 'Medicine', 'Psychology', 'International Relations'],
+        tuition: 7500,
+        type: 'Public',
+        size: 30000,
+        language: 'German',
+        shortDescription: 'Oldest German university with strengths in life sciences and humanities.',
+        images: [
+          'https://picsum.photos/seed/heidelberg1/600/400',
+          'https://picsum.photos/seed/heidelberg2/600/400'
+        ],
+        website: 'https://example.edu/heidelberg'
+      },
+      {
+        id: 'de-karlsruhe',
+        name: 'Karlsruhe Institute of Technology',
+        country: 'Germany',
+        city: 'Karlsruhe',
+        environment: 'Urban',
+        majors: ['Electrical Engineering', 'Computer Science', 'Mechanical Engineering', 'Physics', 'Data Science'],
+        tuition: 6500,
+        type: 'Public',
+        size: 25000,
+        language: 'German',
+        shortDescription: 'Engineering-focused institute with robust research capabilities.',
+        images: [
+          'https://picsum.photos/seed/kit1/600/400',
+          'https://picsum.photos/seed/kit2/600/400'
+        ],
+        website: 'https://example.edu/kit'
+      },
+      {
+        id: 'de-freiburg',
+        name: 'University of Freiburg',
+        country: 'Germany',
+        city: 'Freiburg',
+        environment: 'Mountain',
+        majors: ['Environmental Science', 'Biology', 'Chemistry', 'Mathematics', 'Psychology'],
+        tuition: 6000,
+        type: 'Public',
+        size: 24000,
+        language: 'German',
+        shortDescription: 'Green campus near the Black Forest with leading environmental programs.',
+        images: [
+          'https://picsum.photos/seed/freiburg1/600/400',
+          'https://picsum.photos/seed/freiburg2/600/400'
+        ],
+        website: 'https://example.edu/freiburg'
+      },
+
+      // Japan (5)
+      {
+        id: 'jp-utokyo',
+        name: 'University of Tokyo',
+        country: 'Japan',
+        city: 'Tokyo',
+        environment: 'Urban',
+        majors: ['Computer Science', 'Physics', 'Chemistry', 'Mathematics', 'Engineering'],
+        tuition: 9000,
+        type: 'Public',
+        size: 28000,
+        language: 'Japanese',
+        shortDescription: 'Japan’s premier university with wide-ranging research strengths.',
+        images: [
+          'https://picsum.photos/seed/utokyo1/600/400',
+          'https://picsum.photos/seed/utokyo2/600/400'
+        ],
+        website: 'https://example.edu/utokyo'
+      },
+      {
+        id: 'jp-kyoto',
+        name: 'Kyoto University',
+        country: 'Japan',
+        city: 'Kyoto',
+        environment: 'Urban',
+        majors: ['Chemistry', 'Biology', 'Computer Science', 'Mechanical Engineering', 'Law'],
+        tuition: 8500,
+        type: 'Public',
+        size: 23000,
+        language: 'Japanese',
+        shortDescription: 'Research-focused university blending tradition with innovation.',
+        images: [
+          'https://picsum.photos/seed/kyoto1/600/400',
+          'https://picsum.photos/seed/kyoto2/600/400'
+        ],
+        website: 'https://example.edu/kyoto'
+      },
+      {
+        id: 'jp-osaka',
+        name: 'Osaka University',
+        country: 'Japan',
+        city: 'Osaka',
+        environment: 'Urban',
+        majors: ['Physics', 'Chemistry', 'Computer Science', 'Economics', 'Biology'],
+        tuition: 8200,
+        type: 'Public',
+        size: 23000,
+        language: 'Japanese',
+        shortDescription: 'Major national university with strong science and engineering.',
+        images: [
+          'https://picsum.photos/seed/osaka1/600/400',
+          'https://picsum.photos/seed/osaka2/600/400'
+        ],
+        website: 'https://example.edu/osaka'
+      },
+      {
+        id: 'jp-waseda',
+        name: 'Waseda University',
+        country: 'Japan',
+        city: 'Tokyo',
+        environment: 'Urban',
+        majors: ['International Relations', 'Business Administration', 'Media Studies', 'Law', 'Design'],
+        tuition: 14000,
+        type: 'Private',
+        size: 50000,
+        language: 'Japanese',
+        shortDescription: 'Private university with global networks and diverse programs.',
+        images: [
+          'https://picsum.photos/seed/waseda1/600/400',
+          'https://picsum.photos/seed/waseda2/600/400'
+        ],
+        website: 'https://example.edu/waseda'
+      },
+      {
+        id: 'jp-keio',
+        name: 'Keio University',
+        country: 'Japan',
+        city: 'Tokyo',
+        environment: 'Urban',
+        majors: ['Economics', 'Business Administration', 'Law', 'Computer Science', 'Marketing'],
+        tuition: 15000,
+        type: 'Private',
+        size: 33000,
+        language: 'Japanese',
+        shortDescription: 'Prestigious private institution known for business and social sciences.',
+        images: [
+          'https://picsum.photos/seed/keio1/600/400',
+          'https://picsum.photos/seed/keio2/600/400'
+        ],
+        website: 'https://example.edu/keio'
+      }
+    ];
+
+    // -----------------------------
+    // Helpers
+    // -----------------------------
+    const countryFlags = {
+      'United States': '🇺🇸',
+      'United Kingdom': '🇬🇧',
+      'Canada': '🇨🇦',
+      'Australia': '🇦🇺',
+      'Germany': '🇩🇪',
+      'Japan': '🇯🇵'
+    };
+
+    function formatCurrency(n) {
+      return '$' + n.toLocaleString('en-US');
+    }
+
+    // -----------------------------
+    // Populate country select & overview
+    // -----------------------------
+    const countrySelect = document.getElementById('country');
+    const overviewEl = document.getElementById('countryOverview');
+
+    const uniqueCountries = [...new Set(universities.map(u => u.country))].sort();
+    uniqueCountries.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c;
+      opt.textContent = c;
+      countrySelect.appendChild(opt);
+    });
+
+    function renderOverview() {
+      const counts = uniqueCountries.map(c => ({
+        country: c,
+        count: universities.filter(u => u.country === c).length
+      }));
+
+      overviewEl.innerHTML = '';
+      counts.forEach(({country, count}) => {
+        const div = document.createElement('div');
+        div.className = 'country-card';
+        div.innerHTML = `
+          <div class="country-meta">
+            <span style="font-size:20px">${countryFlags[country] || '🌍'}</span>
+            <div>
+              <strong>${country}</strong><br/>
+              <span class="hint">${count} universities</span>
+            </div>
+          </div>
+          <div class="country-actions">
+            <a href="#search" data-country="${country}" class="quick-link">View</a>
+          </div>
+        `;
+        overviewEl.appendChild(div);
+      });
+
+      // Quick link behavior: set country filter and apply
+      overviewEl.querySelectorAll('.quick-link').forEach(link => {
+        link.addEventListener('click', (e) => {
+          const c = e.currentTarget.getAttribute('data-country');
+          countrySelect.value = c;
+          persistFilters();
+          applyFilters();
+        });
+      });
+    }
+    renderOverview();
+
+    // -----------------------------
+    // Filter form logic & persistence
+    // -----------------------------
+    const filterForm = document.getElementById('filterForm');
+    const cityInput = document.getElementById('city');
+    const environmentSelect = document.getElementById('environment');
+    const majorInput = document.getElementById('major');
+    const budgetRange = document.getElementById('budget');
+    const budgetValue = document.getElementById('budgetValue');
+    const typeSelect = document.getElementById('type');
+    const sizeSelect = document.getElementById('size');
+    const languageSelect = document.getElementById('language');
+    const resetBtn = document.getElementById('resetFilters');
+    const activeCountBadge = document.getElementById('activeCountBadge');
+
+    // Initialize budget controls sync
+    function syncBudgetInputs(fromRange = true) {
+      if (fromRange) {
+        budgetValue.value = budgetRange.value;
+      } else {
+        const v = Math.min(Math.max(Number(budgetValue.value || budgetRange.min), Number(budgetRange.min)), Number(budgetRange.max));
+        budgetValue.value = v;
+        budgetRange.value = v;
+      }
+    }
+    syncBudgetInputs(true);
+    budgetRange.addEventListener('input', () => { syncBudgetInputs(true); applyFilters(); });
+    budgetValue.addEventListener('input', () => { syncBudgetInputs(false); applyFilters(); });
+
+    // Persist filters in localStorage
+    function persistFilters() {
+      const filters = {
+        country: countrySelect.value,
+        city: cityInput.value,
+        environment: environmentSelect.value,
+        major: majorInput.value,
+        budget: Number(budgetRange.value),
+        type: typeSelect.value,
+        size: sizeSelect.value,
+        language: languageSelect.value
+      };
+      localStorage.setItem('unimatch:filters', JSON.stringify(filters));
+    }
+
+    // Load filters on start
+    function loadFilters() {
+      const f = localStorage.getItem('unimatch:filters');
+      if (!f) return;
+      try {
+        const filters = JSON.parse(f);
+        countrySelect.value = filters.country || '';
+        cityInput.value = filters.city || '';
+        environmentSelect.value = filters.environment || '';
+        majorInput.value = filters.major || '';
+        budgetRange.value = filters.budget || budgetRange.value;
+        budgetValue.value = filters.budget || budgetValue.value;
+        typeSelect.value = filters.type || '';
+        sizeSelect.value = filters.size || '';
+        languageSelect.value = filters.language || '';
+      } catch (err) {}
+    }
+    loadFilters();
+
+    // Active filter count (excluding "Any"/empty)
+    function countActiveFilters() {
+      const fields = [
+        countrySelect.value,
+        cityInput.value.trim(),
+        environmentSelect.value,
+        majorInput.value.trim(),
+        typeSelect.value,
+        sizeSelect.value,
+        languageSelect.value
+      ];
+      let count = fields.filter(v => v && v !== '').length;
+      // Budget is always active but count it only if not default mid (we’ll count budget as active if < max)
+      if (Number(budgetRange.value) < Number(budgetRange.max)) count += 1;
+      activeCountBadge.innerHTML = `
+        <svg aria-hidden="true" viewBox="0 0 24 24" style="width:14px;height:14px;">
+          <path d="M3 5h18l-7 8v6l-4-2v-4z"></path>
+        </svg>
+        Active filters: ${count}
+      `;
+    }
+
+    // Reset filters
+    resetBtn.addEventListener('click', () => {
+      filterForm.reset();
+      budgetRange.value = budgetRange.max;
+      budgetValue.value = budgetRange.max;
+      persistFilters();
+      applyFilters();
+    });
+
+    // Apply on form submit + on change
+    filterForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      persistFilters();
+      applyFilters();
+    });
+    filterForm.addEventListener('input', () => {
+      persistFilters();
+      applyFilters();
+    });
+
+    // -----------------------------
+    // Filtering logic
+    // -----------------------------
+    const resultsEl = document.getElementById('results');
+    const resultCountEl = document.getElementById('resultCount');
+
+    function sizeCategory(n) {
+      if (n <= 10000) return 'Small';
+      if (n <= 25000) return 'Medium';
+      return 'Large';
+    }
+
+    function matchesFilters(u) {
+      const country = countrySelect.value;
+      const city = cityInput.value.trim().toLowerCase();
+      const env = environmentSelect.value;
+      const major = majorInput.value.trim().toLowerCase();
+      const budget = Number(budgetRange.value);
+      const type = typeSelect.value;
+      const size = sizeSelect.value;
+      const lang = languageSelect.value;
+
+      if (country && u.country !== country) return false;
+      if (city && !u.city.toLowerCase().includes(city)) return false;
+      if (env && u.environment !== env) return false;
+      if (major && !u.majors.map(m => m.toLowerCase()).some(m => m.includes(major))) return false;
+      if (u.tuition > budget) return false;
+      if (type && u.type !== type) return false;
+      if (size && sizeCategory(u.size) !== size) return false;
+      if (lang && u.language !== lang) return false;
+      return true;
+    }
+
+    function renderResults(list) {
+      resultsEl.innerHTML = '';
+      resultCountEl.textContent = `${list.length} match${list.length === 1 ? '' : 'es'}`;
+      list.forEach(u => {
+        const card = document.createElement('div');
+        card.className = 'uni-card';
+        const envIcon = environmentIcon(u.environment);
+        card.innerHTML = `
+          <div class="uni-media">
+            <img src="${u.images[0]}" alt="${u.name} campus image" loading="lazy" />
+            <span class="tag">${envIcon} ${u.environment} • ${countryFlags[u.country] || '🌍'} ${u.country}</span>
+          </div>
+          <div class="uni-body">
+            <div class="uni-title">
+              <h3>${u.name}</h3>
+              <span class="hint">${u.city}</span>
+            </div>
+            <div class="meta">
+              <span>${formatCurrency(u.tuition)}/year</span>
+              <span>•</span>
+              <span>${u.type}</span>
+              <span>•</span>
+              <span>${sizeCategory(u.size)} campus</span>
+            </div>
+            <p class="hint">${u.shortDescription}</p>
+            <div class="major-list">
+              ${u.majors.slice(0, 4).map(m => `<span class="major-pill">${m}</span>`).join('')}
+            </div>
+            <div class="card-actions">
+              <button class="button primary" data-id="${u.id}" aria-label="View details of ${u.name}">View details</button>
+              <button class="button print" data-print="${u.id}" aria-label="Print summary of ${u.name}">Print</button>
+              <a class="button" href="${u.website}" target="_blank" rel="noopener">Visit site</a>
+            </div>
+          </div>
+        `;
+        resultsEl.appendChild(card);
+      });
+
+      // Attach detail handlers
+      resultsEl.querySelectorAll('button[data-id]').forEach(btn => {
+        btn.addEventListener('click', () => openModal(btn.getAttribute('data-id')));
+      });
+
+      // Attach print handlers
+      resultsEl.querySelectorAll('button[data-print]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          // Simple approach: open print dialog of current page; print CSS optimizes layout
+          window.print();
+        });
+      });
+    }
+
+    // Environment icon (inline SVG strings)
+    function environmentIcon(env) {
+      const base = '<svg aria-hidden="true" viewBox="0 0 24 24" style="width:14px;height:14px;fill:white;vertical-align:middle;margin-right:4px;">';
+      switch (env) {
+        case 'Urban': return base + '<path d="M3 22h18V2H3v20zm2-2V4h14v16H5zM7 6h3v4H7V6zm0 6h3v6H7v-6zm5-6h5v10h-5V6z"></path></svg>';
+        case 'Suburban': return base + '<path d="M12 3l8 8h-3v7H7v-7H4l8-8z"></path></svg>';
+        case 'Rural': return base + '<path d="M2 18h20l-6-8-4 5-3-4z"></path></svg>';
+        case 'Coastal': return base + '<path d="M2 16s2 2 5 2 5-2 8-2 5 2 7 2v2H2v-4zM8 6l4-2 4 2v4H8V6z"></path></svg>';
+        case 'Mountain': return base + '<path d="M3 20l7-12 5 8 3-4 3 8H3z"></path></svg>';
+        default: return base + '<circle cx="12" cy="12" r="8"></circle></svg>';
+      }
+    }
+
+    // Initial render
+    function applyFilters() {
+      const filtered = universities.filter(matchesFilters);
+      renderResults(filtered);
+      countActiveFilters();
+    }
+    applyFilters();
+
+    // -----------------------------
+    // Modal controls
+    // -----------------------------
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalBody = document.getElementById('modalBody');
+    const modalGallery = document.getElementById('modalGallery');
+    const modalClose = document.getElementById('modalClose');
+    const prevImgBtn = document.getElementById('prevImg');
+    const nextImgBtn = document.getElementById('nextImg');
+    let currentImages = [];
+    let currentImgIndex = 0;
+
+    function openModal(id) {
+      const u = universities.find(x => x.id === id);
+      if (!u) return;
+      modalTitle.textContent = u.name;
+      // Populate gallery
+      currentImages = u.images;
+      currentImgIndex = 0;
+      renderGallery();
+
+      // Populate body
+      modalBody.innerHTML = `
+        <p class="hint"><strong>${u.city}, ${u.country}</strong> — ${u.environment} • ${u.type} • ${sizeCategory(u.size)} • ${u.language}</p>
+        <p>${u.shortDescription}</p>
+        <div>
+          <strong>Majors:</strong>
+          <div class="major-list" style="margin-top:6px;">
+            ${u.majors.map(m => `<span class="major-pill">${m}</span>`).join('')}
+          </div>
+        </div>
+        <p><strong>Approx. tuition:</strong> ${formatCurrency(u.tuition)} / year</p>
+        <div class="actions" style="margin-top:8px;">
+          <a class="button" href="${u.website}" target="_blank" rel="noopener">Official site</a>
+          <button class="button print" onclick="window.print()">Print</button>
+        </div>
+      `;
+
+      modalBackdrop.style.display = 'flex';
+      modalBackdrop.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden'; // prevent background scroll
+      modalClose.focus();
+    }
+
+    function closeModal() {
+      modalBackdrop.style.display = 'none';
+      modalBackdrop.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+
+    function renderGallery() {
+      modalGallery.querySelectorAll('img').forEach(el => el.remove());
+      currentImages.forEach((src, idx) => {
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = `Gallery image ${idx + 1}`;
+        img.className = idx === currentImgIndex ? 'active' : '';
+        modalGallery.appendChild(img);
+      });
+    }
+
+    modalClose.addEventListener('click', closeModal);
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) closeModal(); // click outside modal closes
+    });
+    document.addEventListener('keydown', (e) => {
+      if (modalBackdrop.getAttribute('aria-hidden') === 'false' && e.key === 'Escape') closeModal();
+      if (modalBackdrop.getAttribute('aria-hidden') === 'false' && e.key === 'ArrowRight') nextImage();
+      if (modalBackdrop.getAttribute('aria-hidden') === 'false' && e.key === 'ArrowLeft') prevImage();
+    });
+
+    function nextImage() {
+      if (!currentImages.length) return;
+      currentImgIndex = (currentImgIndex + 1) % currentImages.length;
+      renderGallery();
+    }
+    function prevImage() {
+      if (!currentImages.length) return;
+      currentImgIndex = (currentImgIndex - 1 + currentImages.length) % currentImages.length;
+      renderGallery();
+    }
+    nextImgBtn.addEventListener('click', nextImage);
+    prevImgBtn.addEventListener('click', prevImage);
+
+    // -----------------------------
+    // Contact form validation
+    // -----------------------------
+    const contactForm = document.getElementById('contactForm');
+    const contactStatus = document.getElementById('contactStatus');
+
+    contactForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('name');
+      const email = document.getElementById('email');
+      const message = document.getElementById('message');
+
+      let errors = [];
+      if (!name.value.trim()) errors.push('Please enter your name.');
+      if (!email.value.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) errors.push('Please enter a valid email.');
+      if (!message.value.trim() || message.value.trim().length < 10) errors.push('Message should be at least 10 characters.');
+
+      if (errors.length) {
+        contactStatus.textContent = errors[0];
+        contactStatus.className = 'error';
+        return;
+      }
+      contactStatus.textContent = 'Thanks! Your message has been recorded locally for demo purposes.';
+      contactStatus.className = 'success';
+      contactForm.reset();
+      setTimeout(() => { contactStatus.textContent = ''; contactStatus.className = 'hint'; }, 4000);
+    });
+
+    // -----------------------------
+    // Accessibility enhancement:
+    // Set aria-busy on results during filtering & debounce
+    // -----------------------------
+    let filterTimeout;
+    function applyFiltersDebounced() {
+      clearTimeout(filterTimeout);
+      const main = document.querySelector('.results-panel');
+      main.setAttribute('aria-busy', 'true');
+      filterTimeout = setTimeout(() => {
+        applyFilters();
+        main.setAttribute('aria-busy', 'false');
+      }, 150);
+    }
+    // Replace direct apply on most inputs with debounced where useful
+    ['country','city','environment','major','type','size','language'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', applyFiltersDebounced);
+      el.addEventListener('change', applyFiltersDebounced);
+    });
+
+    // Initial focus management for usability
+    window.addEventListener('load', () => {
+      // If filters exist, ensure UI shows applied values
+      syncBudgetInputs(true);
+      countActiveFilters();
+    });
+  </script>
+</body>
+</html>
